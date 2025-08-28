@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SflickTV - Centro de Mídia</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0c0c0c, #1a1a1a);
+            color: #ffffff;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: fixed;
+        }
+        
+        /* Container principal 16:9 */
+        .tv-container {
+            width: 100vw;
+            height: 56.25vw; /* 16:9 aspect ratio */
+            max-height: 100vh;
+            max-width: 177.78vh; /* 16:9 aspect ratio */
+            margin: auto;
+            position: absolute;
+            top: 0; bottom: 0; left: 0; right: 0;
+            display: flex;
+            flex-direction: column;
+            background: rgba(20, 20, 20, 0.95);
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+        }
+        
+        /* Header estilo Android TV */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2vw 2vw;
+            background: linear-gradient(to bottom, rgba(30, 30, 30, 0.98), transparent);
+            height: 8vh;
+            z-index: 100;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1vw;
+        }
+        
+        .logo-icon {
+            font-size: 2.8vw;
+            color: #00e5ff;
+            filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5));
+        }
+        
+        .logo-text {
+            font-size: 2.4vw;
+            font-weight: bold;
+            background: linear-gradient(45deg, #00e5ff, #3965e0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .header-info {
+            display: flex;
+            gap: 1.5vw;
+            font-size: 1.3vw;
+            color: #cccccc;
+        }
+        
+        /* Conteúdo principal */
+        .main-content {
+            flex: 1;
+            display: flex;
+            padding: 0;
+            gap: 0;
+            overflow: hidden;
+        }
+        
+        /* Menu lateral estilo Android TV */
+        .sidebar {
+            width: 22%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5vw;
+            padding: 1.5vw 1vw;
+            background: rgba(30, 30, 30, 0.7);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .menu-item {
+            padding: 1.5vw;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0.8vw;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1.2vw;
+            transition: all 0.2s ease;
+            font-size: 1.3vw;
+            color: #e0e0e0;
+        }
+        
+        .menu-item:hover, .menu-item.active {
+            background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(57, 101, 224, 0.2));
+            transform: translateX(0.8vw);
+            color: #ffffff;
+        }
+        
+        .menu-item i {
+            width: 2vw;
+            text-align: center;
+            font-size: 1.8vw;
+        }
+        
+        /* Área de conteúdo */
+        .content-area {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 2vw;
+            gap: 2.5vw;
+        }
+        
+        .row-title {
+            font-size: 1.8vw;
+            margin-bottom: 0.8vw;
+            padding-left: 0.5vw;
+            font-weight: 500;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .app-row {
+            display: flex;
+            gap: 1.2vw;
+            padding: 0.5vw;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        
+        .app-row::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .app-card {
+            min-width: 16vw;
+            height: 22vh;
+            border-radius: 1.2vw;
+            background: linear-gradient(145deg, #2a2a2a, #252525);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 0.8vw 1.5vw rgba(0, 0, 0, 0.4);
+            padding: 1.2vw;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .app-card:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 0.3vw;
+            background: linear-gradient(90deg, #00e5ff, #3965e0);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .app-card:hover {
+            transform: scale(1.08);
+            box-shadow: 0 1vw 2vw rgba(0, 0, 0, 0.6);
+        }
+        
+        .app-card:hover:before {
+            opacity: 1;
+        }
+        
+        .app-icon {
+            font-size: 4vw;
+            margin-bottom: 1.5vh;
+            background: linear-gradient(135deg, #00e5ff, #3965e0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.3));
+        }
+        
+        .app-name {
+            font-size: 1.2vw;
+            text-align: center;
+            font-weight: 500;
+            color: #e0e0e0;
+        }
+        
+        /* Destaque para navegação */
+        .highlight {
+            transform: scale(1.1);
+            box-shadow: 0 0 1.5vw #00e5ff;
+            z-index: 5;
+            background: linear-gradient(145deg, #2d3748, #4a5568);
+        }
+        
+        .highlight:before {
+            opacity: 1;
+        }
+        
+        /* Footer minimalista */
+        .footer {
+            padding: 1.2vw 2vw;
+            text-align: center;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+            font-size: 1.1vw;
+            color: #888;
+            height: 6vh;
+        }
+        
+        /* Efeitos de performance */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .app-card, .menu-item {
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+        
+        /* Animações suaves */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .app-card {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        /* Responsividade para TV */
+        @media (max-width: 1920px) {
+            .app-card {
+                min-width: 18vw;
+                height: 20vh;
+            }
+            
+            .app-icon {
+                font-size: 4.5vw;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="tv-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-play-circle"></i></div>
+                <div class="logo-text">SflickTV</div>
+            </div>
+            <div class="header-info">
+                <div class="time" id="current-time">20:30</div>
+                <div class="date" id="current-date">Seg, 12 Jun</div>
+            </div>
+        </div>
+        
+        <!-- Conteúdo Principal -->
+        <div class="main-content">
+            <!-- Menu Lateral -->
+            <div class="sidebar">
+                <div class="menu-item active">
+                    <i class="fas fa-home"></i> Início
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-play-circle"></i> Vídeos
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-music"></i> Música
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-gamepad"></i> Jogos
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-th"></i> Aplicativos
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-cog"></i> Configurações
+                </div>
+            </div>
+            
+            <!-- Área de Conteúdo -->
+            <div class="content-area">
+                <!-- Destaques -->
+                <div>
+                    <h2 class="row-title">Em Destaque</h2>
+                    <div class="app-row">
+                        <div class="app-card" data-app="youtube">
+                            <div class="app-icon"><i class="fab fa-youtube"></i></div>
+                            <div class="app-name">YouTube</div>
+                        </div>
+                        <div class="app-card" data-app="netflix">
+                            <div class="app-icon"><i class="fas fa-film"></i></div>
+                            <div class="app-name">Netflix</div>
+                        </div>
+                        <div class="app-card" data-app="prime">
+                            <div class="app-icon"><i class="fab fa-amazon"></i></div>
+                            <div class="app-name">Prime Video</div>
+                        </div>
+                        <div class="app-card" data-app="disney">
+                            <div class="app-icon"><i class="fas fa-dragon"></i></div>
+                            <div class="app-name">Disney+</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Apps de Música -->
+                <div>
+                    <h2 class="row-title">Música</h2>
+                    <div class="app-row">
+                        <div class="app-card" data-app="spotify">
+                            <div class="app-icon"><i class="fab fa-spotify"></i></div>
+                            <div class="app-name">Spotify</div>
+                        </div>
+                        <div class="app-card" data-app="deezer">
+                            <div class="app-icon"><i class="fas fa-music"></i></div>
+                            <div class="app-name">Deezer</div>
+                        </div>
+                        <div class="app-card" data-app="radio">
+                            <div class="app-icon"><i class="fas fa-radio"></i></div>
+                            <div class="app-name">Rádio Online</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Apps de Jogos -->
+                <div>
+                    <h2 class="row-title">Jogos</h2>
+                    <div class="app-row">
+                        <div class="app-card" data-app="puzzle">
+                            <div class="app-icon"><i class="fas fa-puzzle-piece"></i></div>
+                            <div class="app-name">Quebra-Cabeças</div>
+                        </div>
+                        <div class="app-card" data-app="cards">
+                            <div class="app-icon"><i class="fas fa-heart"></i></div>
+                            <div class="app-name">Jogos de Cartas</div>
+                        </div>
+                        <div class="app-card" data-app="classic">
+                            <div class="app-icon"><i class="fas fa-chess"></i></div>
+                            <div class="app-name">Clássicos</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Utilitários -->
+                <div>
+                    <h2 class="row-title">Utilitários</h2>
+                    <div class="app-row">
+                        <div class="app-card" data-app="calculator">
+                            <div class="app-icon"><i class="fas fa-calculator"></i></div>
+                            <div class="app-name">Calculadora</div>
+                        </div>
+                        <div class="app-card" data-app="weather">
+                            <div class="app-icon"><i class="fas fa-cloud-sun"></i></div>
+                            <div class="app-name">Clima</div>
+                        </div>
+                        <div class="app-card" data-app="news">
+                            <div class="app-icon"><i class="fas fa-newspaper"></i></div>
+                            <div class="app-name">Notícias</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p>Use as setas para navegar • OK para selecionar • Voltar para retornar</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos da interface
+            const currentTimeElement = document.getElementById('current-time');
+            const currentDateElement = document.getElementById('current-date');
+            const menuItems = document.querySelectorAll('.menu-item');
+            const appCards = document.querySelectorAll('.app-card');
+            
+            // Estado de navegação
+            let currentSection = 'sidebar'; // 'sidebar' ou 'content'
+            let currentMenuItem = 0;
+            let currentAppRow = 0;
+            let currentAppCol = 0;
+            
+            // Atualizar data e hora
+            function updateDateTime() {
+                const now = new Date();
+                const time = now.toLocaleTimeString('pt-BR', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                
+                const options = { 
+                    weekday: 'short', 
+                    day: 'numeric', 
+                    month: 'short' 
+                };
+                const date = now.toLocaleDateString('pt-BR', options);
+                
+                currentTimeElement.textContent = time;
+                currentDateElement.textContent = date;
+            }
+            
+            updateDateTime();
+            setInterval(updateDateTime, 60000);
+            
+            // Função para atualizar o destaque
+            function updateHighlight() {
+                // Remover todos os destaques
+                menuItems.forEach(item => item.classList.remove('highlight', 'active'));
+                appCards.forEach(card => card.classList.remove('highlight'));
+                
+                if (currentSection === 'sidebar') {
+                    // Destacar item do menu
+                    menuItems[currentMenuItem].classList.add('highlight', 'active');
+                } else {
+                    // Destacar app card
+                    const appRows = document.querySelectorAll('.app-row');
+                    if (appRows[currentAppRow]) {
+                        const cards = appRows[currentAppRow].querySelectorAll('.app-card');
+                        if (cards[currentAppCol]) {
+                            cards[currentAppCol].classList.add('highlight');
+                            cards[currentAppCol].scrollIntoView({ 
+                                behavior: 'smooth', 
+                                block: 'nearest',
+                                inline: 'center'
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // Função para abrir apps
+            function openApp(appName) {
+                const appUrls = {
+                    youtube: 'https://www.youtube.com/tv',
+                    netflix: 'https://www.netflix.com',
+                    prime: 'https://www.primevideo.com',
+                    disney: 'https://www.disneyplus.com',
+                    spotify: 'https://open.spotify.com',
+                    deezer: 'https://www.deezer.com',
+                    radio: 'https://onlineradiobox.com',
+                    puzzle: 'https://www.arkadium.com/html5-games/',
+                    cards: 'https://www.solitaire.org',
+                    classic: 'https://www.html5games.com',
+                    calculator: '#',
+                    weather: 'https://www.google.com/search?q=clima',
+                    news: 'https://news.google.com'
+                };
+                
+                if (appUrls[appName]) {
+                    if (appName === 'calculator') {
+                        // App interno de exemplo
+                        alert('Calculadora será aberta aqui!');
+                    } else {
+                        window.location.href = appUrls[appName];
+                    }
+                }
+            }
+            
+            // Navegação com teclado/controle remoto
+            document.addEventListener('keydown', function(e) {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Backspace'].includes(e.key)) {
+                    e.preventDefault();
+                    
+                    if (e.key === 'Enter') {
+                        if (currentSection === 'sidebar') {
+                            // Clicar no item do menu
+                            menuItems[currentMenuItem].click();
+                        } else {
+                            // Abrir app selecionado
+                            const appRows = document.querySelectorAll('.app-row');
+                            if (appRows[currentAppRow]) {
+                                const cards = appRows[currentAppRow].querySelectorAll('.app-card');
+                                if (cards[currentAppCol]) {
+                                    const app = cards[currentAppCol].getAttribute('data-app');
+                                    openApp(app);
+                                }
+                            }
+                        }
+                        return;
+                    }
+                    
+                    if (e.key === 'Backspace') {
+                        // Voltar para o menu lateral
+                        currentSection = 'sidebar';
+                        updateHighlight();
+                        return;
+                    }
+                    
+                    if (currentSection === 'sidebar') {
+                        // Navegação no menu lateral
+                        if (e.key === 'ArrowDown') {
+                            currentMenuItem = (currentMenuItem + 1) % menuItems.length;
+                        } else if (e.key === 'ArrowUp') {
+                            currentMenuItem = (currentMenuItem - 1 + menuItems.length) % menuItems.length;
+                        } else if (e.key === 'ArrowRight') {
+                            // Ir para a área de conteúdo
+                            currentSection = 'content';
+                            currentAppRow = 0;
+                            currentAppCol = 0;
+                        }
+                    } else {
+                        // Navegação na área de conteúdo
+                        const appRows = document.querySelectorAll('.app-row');
+                        
+                        if (e.key === 'ArrowLeft') {
+                            if (currentAppCol > 0) {
+                                currentAppCol--;
+                            } else {
+                                // Voltar para o menu lateral
+                                currentSection = 'sidebar';
+                            }
+                        } else if (e.key === 'ArrowRight') {
+                            if (appRows[currentAppRow]) {
+                                const cards = appRows[currentAppRow].querySelectorAll('.app-card');
+                                if (currentAppCol < cards.length - 1) {
+                                    currentAppCol++;
+                                }
+                            }
+                        } else if (e.key === 'ArrowDown') {
+                            if (currentAppRow < appRows.length - 1) {
+                                currentAppRow++;
+                                // Ajustar coluna se necessário
+                                if (appRows[currentAppRow]) {
+                                    const cards = appRows[currentAppRow].querySelectorAll('.app-card');
+                                    if (currentAppCol >= cards.length) {
+                                        currentAppCol = cards.length - 1;
+                                    }
+                                }
+                            }
+                        } else if (e.key === 'ArrowUp') {
+                            if (currentAppRow > 0) {
+                                currentAppRow--;
+                                // Ajustar coluna se necessário
+                                if (appRows[currentAppRow]) {
+                                    const cards = appRows[currentAppRow].querySelectorAll('.app-card');
+                                    if (currentAppCol >= cards.length) {
+                                        currentAppCol = cards.length - 1;
+                                    }
+                                }
+                            } else {
+                                // Voltar para o menu lateral
+                                currentSection = 'sidebar';
+                            }
+                        }
+                    }
+                    
+                    updateHighlight();
+                }
+            });
+            
+            // Adicionar interação de clique para os cards de app
+            appCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const app = this.getAttribute('data-app');
+                    openApp(app);
+                });
+            });
+            
+            // Adicionar interação de clique para os itens do menu
+            menuItems.forEach((item, index) => {
+                item.addEventListener('click', function() {
+                    currentMenuItem = index;
+                    updateHighlight();
+                    
+                    // Simular ação para cada item de menu
+                    const menuActions = [
+                        () => console.log('Início clicado'),
+                        () => console.log('Vídeos clicado'),
+                        () => console.log('Música clicado'),
+                        () => console.log('Jogos clicado'),
+                        () => console.log('Aplicativos clicado'),
+                        () => console.log('Configurações clicado')
+                    ];
+                    
+                    if (menuActions[index]) {
+                        menuActions[index]();
+                    }
+                });
+            });
+            
+            // Inicializar com o primeiro elemento em destaque
+            updateHighlight();
+        });
+    </script>
+</body>
+</html>
